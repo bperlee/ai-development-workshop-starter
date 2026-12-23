@@ -7,7 +7,9 @@ Open `index.html` in a web browser. No installation or account required.
 
 ## Current features
 - Add tasks
+- Add an optional task category and owner
 - Mark tasks complete or incomplete
+- Display the completion date for completed tasks
 - Delete tasks
 - Save tasks locally in the browser
 - Filter by All, Active, or Completed
