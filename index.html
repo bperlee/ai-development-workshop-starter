@@ -1,6 +1,125 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workshop Task Tracker</title><style>
-:root{font-family:system-ui,sans-serif;color:#25314a;background:#f5f7fb}body{max-width:760px;margin:3rem auto;padding:0 1rem}main{background:white;border-radius:16px;padding:2rem;box-shadow:0 8px 28px #15223a12}h1{margin-top:0;color:#214b89}.row{display:flex;gap:.5rem;flex-wrap:wrap}input{flex:1;min-width:160px;padding:.7rem;border:1px solid #a9b4c5;border-radius:7px}button{border:1px solid #9caac0;border-radius:7px;background:white;padding:.65rem .9rem;cursor:pointer;color:#17335b}button.primary{background:#2459a6;color:white;border-color:#2459a6}button[aria-pressed=true]{background:#dbe8ff}button:focus-visible,input:focus-visible{outline:3px solid #f7ad38;outline-offset:2px}ul{padding:0;list-style:none}li{display:flex;align-items:center;gap:.7rem;border-bottom:1px solid #e5e9f0;padding:.8rem 0}li span{flex:1;overflow-wrap:anywhere}li.done span{text-decoration:line-through;color:#657083}.muted{color:#5b6678}#status{min-height:1.4em}
-</style></head><body><main><h1>Workshop Task Tracker</h1><p class="muted">A tiny app you can improve with AI assistance.</p><form id="taskForm" class="row"><input id="taskInput" maxlength="120" aria-label="New task" placeholder="Enter a task" required><button class="primary" type="submit">Add task</button></form><p id="status" class="muted" aria-live="polite"></p><div class="row" role="group" aria-label="Filter tasks"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="active" aria-pressed="false">Active</button><button type="button" data-filter="completed" aria-pressed="false">Completed</button></div><ul id="taskList" aria-label="Tasks"></ul><p id="count" class="muted"></p></main><script>
-(()=>{'use strict';const key='ai-workshop-tasks-v1';const form=document.querySelector('#taskForm'),input=document.querySelector('#taskInput'),list=document.querySelector('#taskList'),count=document.querySelector('#count'),status=document.querySelector('#status');let tasks=[];let filter='all';try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))tasks=saved.filter(t=>t&&typeof t.id==='string'&&typeof t.text==='string'&&typeof t.done==='boolean');}catch{status.textContent='Could not load saved tasks.'}function save(){try{localStorage.setItem(key,JSON.stringify(tasks));}catch{status.textContent='Browser storage is unavailable; changes may not persist.'}}function render(){list.replaceChildren();const shown=tasks.filter(t=>filter==='all'||(filter==='completed'?t.done:!t.done));for(const task of shown){const li=document.createElement('li');if(task.done)li.className='done';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=task.done;checkbox.setAttribute('aria-label','Complete '+task.text);checkbox.addEventListener('change',()=>{task.done=checkbox.checked;save();render()});const span=document.createElement('span');span.textContent=task.text;const del=document.createElement('button');del.type='button';del.textContent='Delete';del.setAttribute('aria-label','Delete '+task.text);del.addEventListener('click',()=>{tasks=tasks.filter(t=>t.id!==task.id);save();render()});li.append(checkbox,span,del);list.append(li)}count.textContent=`${tasks.filter(t=>!t.done).length} active task(s) · ${tasks.length} total`;if(!shown.length){const li=document.createElement('li');li.textContent='No tasks to show.';list.append(li)}}form.addEventListener('submit',e=>{e.preventDefault();const text=input.value.trim();if(!text)return;tasks.push({id:crypto.randomUUID(),text,done:false});input.value='';status.textContent='Task added.';save();render();input.focus()});document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{filter=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render()}));render()})();
+:root{font-family:system-ui,sans-serif;color:#25314a;background:#f5f7fb}body{max-width:760px;margin:3rem auto;padding:0 1rem}main{background:white;border-radius:16px;padding:2rem;box-shadow:0 8px 28px #15223a12}h1{margin-top:0;color:#214b89}.row{display:flex;gap:.5rem;flex-wrap:wrap}.task-fields{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}.task-fields label{flex:1;min-width:160px;font-size:.9rem;color:#5b6678}.task-fields input{display:block;width:100%;margin-top:.25rem;box-sizing:border-box}input{flex:1;min-width:160px;padding:.7rem;border:1px solid #a9b4c5;border-radius:7px}button{border:1px solid #9caac0;border-radius:7px;background:white;padding:.65rem .9rem;cursor:pointer;color:#17335b}button.primary{background:#2459a6;color:white;border-color:#2459a6}button[aria-pressed=true]{background:#dbe8ff}button:focus-visible,input:focus-visible{outline:3px solid #f7ad38;outline-offset:2px}ul{padding:0;list-style:none}li{display:flex;align-items:center;gap:.7rem;border-bottom:1px solid #e5e9f0;padding:.8rem 0}li span{flex:1;overflow-wrap:anywhere}li.done span{text-decoration:line-through;color:#657083}.task-details{display:block;margin-top:.2rem;font-size:.85rem;color:#5b6678}.muted{color:#5b6678}#status{min-height:1.4em}
+</style></head><body><main>
+<h1>Workshop Task Tracker</h1>
+<p class="muted">A tiny app you can improve with AI assistance.</p>
+<form id="taskForm">
+  <div class="row">
+    <input id="taskInput" maxlength="120" aria-label="New task" placeholder="Enter a task" required>
+    <button class="primary" type="submit">Add task</button>
+  </div>
+  <div class="task-fields">
+    <label for="categoryInput">Task Category (optional)<input id="categoryInput" maxlength="80"></label>
+    <label for="ownerInput">Owner (optional)<input id="ownerInput" maxlength="80"></label>
+  </div>
+</form>
+<p id="status" class="muted" aria-live="polite"></p>
+<div class="row" role="group" aria-label="Filter tasks">
+  <button type="button" data-filter="all" aria-pressed="true">All</button>
+  <button type="button" data-filter="active" aria-pressed="false">Active</button>
+  <button type="button" data-filter="completed" aria-pressed="false">Completed</button>
+</div>
+<ul id="taskList" aria-label="Tasks"></ul>
+<p id="count" class="muted"></p>
+</main><script>
+(()=> {
+  'use strict';
+  const key='ai-workshop-tasks-v1';
+  const form=document.querySelector('#taskForm');
+  const input=document.querySelector('#taskInput');
+  const categoryInput=document.querySelector('#categoryInput');
+  const ownerInput=document.querySelector('#ownerInput');
+  const list=document.querySelector('#taskList');
+  const count=document.querySelector('#count');
+  const status=document.querySelector('#status');
+  let tasks=[];
+  let filter='all';
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'[]');
+    if(Array.isArray(saved)) {
+      tasks=saved
+        .filter(t=>t&&typeof t.id==='string'&&typeof t.text==='string'&&typeof t.done==='boolean')
+        .map(t=>({...t,category:typeof t.category==='string'?t.category:'',owner:typeof t.owner==='string'?t.owner:'',completedAt:typeof t.completedAt==='string'?t.completedAt:null}));
+    }
+  } catch {
+    status.textContent='Could not load saved tasks.';
+  }
+  function save() {
+    try {
+      localStorage.setItem(key,JSON.stringify(tasks));
+    } catch {
+      status.textContent='Browser storage is unavailable; changes may not persist.';
+    }
+  }
+  function render() {
+    list.replaceChildren();
+    const shown=tasks.filter(t=>filter==='all'||(filter==='completed'?t.done:!t.done));
+    for(const task of shown) {
+      const li=document.createElement('li');
+      if(task.done)li.className='done';
+      const checkbox=document.createElement('input');
+      checkbox.type='checkbox';
+      checkbox.checked=task.done;
+      checkbox.setAttribute('aria-label','Complete '+task.text);
+      checkbox.addEventListener('change',()=>{
+        task.done=checkbox.checked;
+        task.completedAt=task.done?new Date().toISOString():null;
+        save();
+        render();
+      });
+      const span=document.createElement('span');
+      span.textContent=task.text;
+      const details=[];
+      if(task.category)details.push(`Category: ${task.category}`);
+      if(task.owner)details.push(`Owner: ${task.owner}`);
+      if(task.done) {
+        const completedDate=task.completedAt&&new Date(task.completedAt);
+        details.push(completedDate&&!Number.isNaN(completedDate.getTime())?`Completed: ${completedDate.toLocaleDateString()}`:'Completion date unavailable');
+      }
+      if(details.length) {
+        const detail=document.createElement('small');
+        detail.className='task-details';
+        detail.textContent=details.join(' · ');
+        span.append(document.createElement('br'),detail);
+      }
+      const del=document.createElement('button');
+      del.type='button';
+      del.textContent='Delete';
+      del.setAttribute('aria-label','Delete '+task.text);
+      del.addEventListener('click',()=>{
+        tasks=tasks.filter(t=>t.id!==task.id);
+        save();
+        render();
+      });
+      li.append(checkbox,span,del);
+      list.append(li);
+    }
+    count.textContent=`${tasks.filter(t=>!t.done).length} active task(s) · ${tasks.length} total`;
+    if(!shown.length) {
+      const li=document.createElement('li');
+      li.textContent='No tasks to show.';
+      list.append(li);
+    }
+  }
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    const text=input.value.trim();
+    if(!text)return;
+    tasks.push({id:crypto.randomUUID(),text,category:categoryInput.value.trim(),owner:ownerInput.value.trim(),done:false,completedAt:null});
+    input.value='';
+    categoryInput.value='';
+    ownerInput.value='';
+    status.textContent='Task added.';
+    save();
+    render();
+    input.focus();
+  });
+  document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{
+    filter=button.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    render();
+  }));
+  render();
+})();
 </script></body></html>
